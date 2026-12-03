@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Explore a stylized Penn campus in your browser. Walk, fly, photograph and discover. An unofficial fan project.">
 <title>Penn Simulator</title>
 <meta name="theme-color" content="#0b1230">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230b1230%27/%3E%3Cpath d=%27M9 24V8h8a5 5 0 0 1 0 10h-4v6z%27 fill=%27%23ff6f82%27/%3E%3C/svg%3E">
@@ -61,9 +62,59 @@
   #results button { all:unset; display:block; width:100%; box-sizing:border-box; padding:7px 10px; font-size:13px; cursor:pointer; border-bottom:1px solid var(--line); }
   #results button:hover { background:rgba(255,255,255,.1); } #results small { color:var(--dim); }
   @media (max-width: 760px) { #keys, #stats { display:none; } #mini { width:140px; height:140px; } #card { width:240px; } }
+
+  :root { --navy:#1b1410; --red:#9b382b; --ink:#fff0d6; --dim:#c9b99f; --line:rgba(244,217,170,.22); }
+  .panel { background:rgba(28,21,16,.85); border-radius:3px; backdrop-filter:blur(6px); }
+  .overlay { background:radial-gradient(ellipse at 50% 30%,rgba(69,43,26,.8),rgba(20,15,12,.97)); overflow:auto; }
+  #start .box { padding:32px 8px; }
+  #start h1 { font-family:Georgia,serif; text-transform:uppercase; font-weight:900; letter-spacing:-.035em; text-shadow:3px 4px 0 #583223; }
+  #start h1 span { display:block; color:#e9b674; font-size:.65em; letter-spacing:.16em; margin-top:10px; }
+  #start p.tag { color:var(--dim); line-height:1.6; max-width:530px; margin:20px auto; }
+  .btn { border-radius:3px; background:#93452e; box-shadow:0 4px 0 #50261c; }
+  #modes button { border-radius:2px; } #brand span {color:#e9b674;} #load i {background:#e9b674;}
+  .utility {position:fixed;right:16px;top:112px;display:flex;gap:8px;z-index:4;}
+  .utility button,.settings-box button {background:#251c15;color:var(--ink);border:1px solid var(--line);padding:10px 14px;cursor:pointer;border-radius:3px;font:inherit;min-height:44px;}
+  #settingsOverlay {z-index:30;background:rgba(14,10,8,.82);}
+  .settings-box {width:min(440px,92vw);padding:26px;max-height:90vh;overflow:auto;}
+  .settings-box h2 {font-family:Georgia,serif;margin:0 0 20px;font-size:30px;}
+  .setting-row {display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 0;border-top:1px solid var(--line);font-size:16px;}
+  .setting-row select {font:inherit;background:#251c15;color:var(--ink);padding:8px;border:1px solid var(--line);}
+  input[type=checkbox] {width:21px;height:21px;accent-color:#c88950;}
+  #retroOverlay {position:fixed;inset:0;pointer-events:none;z-index:3;display:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.09) 0px,rgba(0,0,0,.09) 1px,transparent 1px,transparent 3px);box-shadow:inset 0 0 150px rgba(25,12,4,.3);}
+  body.retro #retroOverlay {display:block;} body.retro #view {image-rendering:pixelated;filter:saturate(.8) contrast(1.08);}
+  body.photograph .hud,body.photograph .utility {display:none !important;}
+  #photoBar {position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:5;display:none;gap:10px;align-items:center;width:max-content;max-width:95vw;padding:14px;}
+  body.photograph #photoBar {display:flex;} #photoBar button {font:inherit;padding:10px;cursor:pointer;background:#eed9b6;color:#24180f;border:0;border-radius:3px;}
+  #touchpad {position:fixed;bottom:32px;left:18px;display:none;grid-template-columns:repeat(3,52px);gap:5px;z-index:5;}
+  #touchpad button {height:50px;background:#251c15cc;border:1px solid var(--line);color:var(--ink);font-size:20px;touch-action:none;}
+  @media(pointer:coarse) {#touchpad{display:grid;} #mini{bottom:220px;width:120px;height:120px;} #card{display:none;} #modes kbd{display:none;} .utility{top:72px;} #where{top:130px;} #view{touch-action:none;} }
+  @media(max-width:760px) {#top{gap:5px;} #brand{font-size:14px;} #modes button{padding:6px;} #where{top:68px;} .utility{top:auto;bottom:16px;right:12px;flex-direction:column;} .grid{font-size:14px;} .credit{font-size:12px;} #photoBar{flex-wrap:wrap;justify-content:center;font-size:14px;}}
+#mapov {gap:8px;padding:16px;box-sizing:border-box;}
+#mapwrap {width:min(68vh,92vw);height:min(68vh,92vw);flex-shrink:0;}
+#mapbar,#mapActions {width:min(900px,94vw);display:flex;gap:10px;align-items:center;}
+#mapHelp {margin:0;color:#e4dcc9;font-size:14px;text-align:center;}
+#mapSelection {flex:1;font-size:14px;} #startMode {padding:10px;border-radius:8px;background:#252e31;color:#fff;}
+#results {width:min(340px,85%);max-height:65%;background:#182329;}
+@media(max-width:600px){#mapActions {flex-wrap:wrap;}#mapSelection{flex-basis:100%;}#mapwrap{width:min(60vh,92vw);height:min(60vh,92vw);}}
 </style>
 </head>
 <body>
+<div id="retroOverlay"></div>
+<div class="utility"><button id="openSettings" aria-label="Open settings">☰ Settings</button><button id="openPhoto">Photo · P</button><button id="openMap">Map · M</button></div>
+<div id="settingsOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+ <div class="settings-box panel"><h2 id="settingsTitle">Make it your Penn</h2>
+ <label class="setting-row">PS2-style display <input id="retroSetting" type="checkbox"></label>
+ <label class="setting-row">Rain <input id="rainSetting" type="checkbox"></label>
+ <label class="setting-row">Sun shadows <input id="shadowSetting" type="checkbox" checked></label>
+ <label class="setting-row">Building labels <input id="labelSetting" type="checkbox" checked></label>
+ <label class="setting-row">Time of day <select id="timeSetting"><option value="0">Midday</option><option value="1">Golden hour</option><option value="2">Night</option></select></label>
+ <p style="color:var(--dim);line-height:1.6">F · PS2 display &nbsp; Y · fly / land<br>P · photo mode &nbsp; Esc · settings<br>Solo exploration · no account needed</p>
+ <button id="closeSettings">Back to campus</button>
+ </div>
+</div>
+<div id="photoBar" class="panel"><span>PHOTO MODE · fly to frame your shot</span><button id="takePhoto">Take photo</button><button id="leavePhoto">Done · P</button></div>
+<div id="touchpad" aria-label="Movement controls"><span></span><button data-key="KeyW" aria-label="Forward">▲</button><span></span><button data-key="KeyA" aria-label="Left">◀</button><button data-key="KeyS" aria-label="Back">▼</button><button data-key="KeyD" aria-label="Right">▶</button><button data-key="Space" aria-label="Jump or climb">⤒</button><button id="touchFly">Fly</button><button data-key="KeyC" aria-label="Descend">↓</button></div>
+
 <canvas id="view" tabindex="0"></canvas>
 
 <div id="top" class="hud">
@@ -76,7 +127,7 @@
 </div>
 <div id="where" class="hud panel"><b>University of Pennsylvania</b><small>&nbsp;</small></div>
 <div id="stats" class="hud panel"></div>
-<div id="mini" class="hud"><canvas id="minic" width="420" height="420"></canvas><div class="n">N</div></div>
+<div id="mini" class="hud" role="button" tabindex="0" aria-label="Open campus map and choose a starting place" title="Click to choose a starting place"><canvas id="minic" width="420" height="420"></canvas><div class="n">N</div></div>
 <div id="card" class="hud panel"><img class="ph" alt="" referrerpolicy="no-referrer"><h3></h3><div class="meta"></div><div class="roof"></div><p></p><div class="src">Building info: Penn Facilities &amp; Real Estate Services</div></div>
 <div id="keys" class="hud panel"></div>
 <div id="toast" class="hud panel"></div>
@@ -84,11 +135,11 @@
 <div id="start" class="overlay">
   <div class="box">
     <h1>Penn<span>Simulator</span></h1>
-    <p class="tag">Walk Locust Walk or fly over Franklin Field &mdash; a 1:1 stylised Penn campus built from the City of Philadelphia&rsquo;s 2022 LiDAR.</p>
+    <p class="tag">A little campus. A lot to explore.<br>Walk Locust Walk, fly over Franklin Field, and find your favorite corner of Penn.</p>
     <div class="btnrow">
       <button class="btn" id="playWalk" disabled>Walk on the ground</button>
       <button class="btn alt" id="playFly" disabled>Fly in the sky</button>
-      <button class="btn alt" id="playOrbit" disabled>Explore like a map</button>
+      <button class="btn alt" id="playOrbit" disabled>Explore like a map</button><button class="btn alt" id="chooseStart">Choose starting place</button>
     </div>
     <div id="load"><i></i></div><div id="loadmsg">Loading campus&hellip;</div>
     <div class="grid">
@@ -112,14 +163,14 @@
   </div>
 </div>
 
-<div id="mapov" class="overlay hidden">
-  <div id="mapbar"><input id="search" placeholder="Search a building or place, then click it to teleport&hellip;" autocomplete="off"><button class="btn alt" id="mapClose" style="padding:9px 14px;font-size:13px">Close (M)</button></div>
-  <div id="mapwrap"><canvas id="mapc" width="1400" height="1400"></canvas><div id="results" class="panel" style="display:none"></div></div>
+<div id="mapov" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose your starting place">
+  <div id="mapbar"><input id="search" placeholder="Search a building or place…" autocomplete="off"><button class="btn alt" id="mapClose" style="padding:9px 14px;font-size:13px">Back to simulator</button></div>
+  <p id="mapHelp">Choose a building or click any place on the map. Then select Start here.</p><div id="mapwrap"><canvas id="mapc" width="1400" height="1400"></canvas><div id="results" class="panel" style="display:none"></div></div><div id="mapActions"><span id="mapSelection" aria-live="polite">Choose a starting place</span><select id="startMode" aria-label="Starting mode"><option value="walk">Walk</option><option value="fly">Fly</option><option value="orbit">Explore</option></select><button id="startHere" class="btn" disabled>Start here</button></div>
 </div>
 
 <script src="js/three.min.js"></script>
-<script src="data/world.js?v=20261203-entrances-v4"></script>
-<script src="js/quad-gates.js?v=20261203-entrances-v4"></script>
-<script src="js/game.js?v=20261203-entrances-v4"></script>
+<script src="data/world.js?v=20261203-landscape-map-v5"></script>
+<script src="js/quad-gates.js?v=20261203-landscape-map-v5"></script>
+<script src="js/game.js?v=20261203-landscape-map-v5"></script>
 </body>
 </html>
