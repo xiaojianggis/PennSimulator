@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penn Simulator</title>
+<meta name="theme-color" content="#0b1230">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230b1230%27/%3E%3Cpath d=%27M9 24V8h8a5 5 0 0 1 0 10h-4v6z%27 fill=%27%23ff6f82%27/%3E%3C/svg%3E">
+<style>
+  :root { --navy:#0b1230; --navy2:#121b45; --red:#b3122a; --ink:#f3f1ea; --dim:#aab0c8; --line:rgba(255,255,255,.14); }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--navy); color:var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow:hidden; }
+  canvas#view { position:fixed; inset:0; width:100%; height:100%; display:block; outline:none; }
+  .hud { position:fixed; pointer-events:none; user-select:none; }
+  .panel { background:rgba(11,18,48,.72); border:1px solid var(--line); border-radius:12px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #top { top:14px; left:14px; display:flex; gap:10px; align-items:center; }
+  #brand { padding:8px 12px; font-weight:700; letter-spacing:.02em; }
+  #brand span { color:#ff8a98; }
+  #modes { display:flex; padding:4px; gap:4px; pointer-events:auto; }
+  #modes button { all:unset; cursor:pointer; padding:6px 12px; border-radius:8px; font-size:13px; font-weight:600; color:var(--dim); }
+  #modes button.on { background:var(--red); color:#fff; }
+  #modes kbd { opacity:.7; margin-left:6px; }
+  #where { top:14px; left:50%; transform:translateX(-50%); padding:8px 16px; font-size:14px; white-space:nowrap; text-align:center; }
+  #where b { font-weight:650; } #where small { color:var(--dim); display:block; font-size:11px; margin-top:2px; }
+  #stats { top:14px; right:14px; padding:8px 12px; font-size:12px; color:var(--dim); text-align:right; line-height:1.5; font-variant-numeric: tabular-nums; }
+  #stats b { color:var(--ink); }
+  #mini { left:14px; bottom:14px; width:210px; height:210px; border-radius:50%; overflow:hidden; border:2px solid rgba(255,255,255,.35); box-shadow:0 6px 24px rgba(0,0,0,.45); }
+  #mini canvas { width:100%; height:100%; display:block; }
+  #mini .n { position:absolute; top:4px; left:50%; transform:translateX(-50%); font-size:11px; font-weight:700; text-shadow:0 1px 3px #000; }
+  #card { right:14px; bottom:14px; width:320px; padding:12px 14px; font-size:13px; line-height:1.45; opacity:0; transform:translateY(8px); transition:opacity .25s, transform .25s; }
+  #card.show { opacity:1; transform:none; }
+  #card img.ph { display:none; width:100%; height:150px; object-fit:cover; border-radius:8px; margin-bottom:8px; } #card h3 { margin:0 0 2px; font-size:16px; } #card .meta { color:#ffb3bd; font-size:12px; margin-bottom:6px; } #card p { margin:0; color:#d7dbee; } #card .roof { color:#bfe3d0; font-size:11.5px; margin-bottom:6px; }
+  #card .src { color:var(--dim); font-size:10.5px; margin-top:6px; }
+  #keys { left:50%; bottom:14px; transform:translateX(-50%); padding:7px 12px; font-size:12px; color:var(--dim); white-space:nowrap; }
+  kbd { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; background:rgba(255,255,255,.12); border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:1px 5px; color:var(--ink); }
+  #toast { left:50%; top:70px; transform:translateX(-50%); padding:8px 14px; font-size:13px; opacity:0; transition:opacity .3s; }
+  #toast.show { opacity:1; }
+  .overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(1200px 700px at 50% 30%, rgba(30,45,110,.75), rgba(8,12,34,.93)); z-index:10; }
+  .overlay.hidden { display:none; }
+  #start .box { width:min(680px, 92vw); text-align:center; padding:8px; }
+  #start h1 { font-size:clamp(40px, 7vw, 68px); margin:0; letter-spacing:-.02em; line-height:1; }
+  #start h1 span { color:#ff6f82; }
+  #start p.tag { color:#cdd3ee; font-size:16px; margin:12px 0 22px; }
+  .btnrow { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .btn { all:unset; cursor:pointer; padding:13px 22px; border-radius:12px; font-weight:700; font-size:16px; background:var(--red); color:#fff; box-shadow:0 8px 24px rgba(179,18,42,.35); }
+  .btn.alt { background:rgba(255,255,255,.1); border:1px solid var(--line); box-shadow:none; }
+  .btn:hover { filter:brightness(1.12); } .btn:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  .btn[disabled] { opacity:.5; cursor:progress; }
+  #load { margin:18px auto 0; width:260px; height:6px; border-radius:6px; background:rgba(255,255,255,.12); overflow:hidden; }
+  #load i { display:block; height:100%; width:0; background:#ff6f82; transition:width .2s; }
+  #loadmsg { color:var(--dim); font-size:12px; margin-top:8px; min-height:16px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:6px 22px; text-align:left; margin:22px auto 0; width:min(560px, 90vw); font-size:13px; color:#d7dbee; }
+  .grid div { display:flex; justify-content:space-between; gap:10px; border-bottom:1px dashed var(--line); padding:4px 0; }
+  .credit { color:var(--dim); font-size:11px; margin-top:18px; line-height:1.5; }
+  #mapov { background:rgba(8,12,34,.9); flex-direction:column; gap:10px; }
+  #mapwrap { position:relative; width:min(86vh, 92vw); height:min(86vh, 92vw); border-radius:14px; overflow:hidden; border:1px solid var(--line); }
+  #mapwrap canvas { width:100%; height:100%; display:block; cursor:crosshair; }
+  #mapbar { display:flex; gap:10px; align-items:center; width:min(86vh, 92vw); }
+  #search { flex:1; padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--ink); font-size:14px; outline:none; }
+  #results { position:absolute; left:8px; top:8px; width:300px; max-height:60%; overflow:auto; }
+  #results button { all:unset; display:block; width:100%; box-sizing:border-box; padding:7px 10px; font-size:13px; cursor:pointer; border-bottom:1px solid var(--line); }
+  #results button:hover { background:rgba(255,255,255,.1); } #results small { color:var(--dim); }
+  @media (max-width: 760px) { #keys, #stats { display:none; } #mini { width:140px; height:140px; } #card { width:240px; } }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0"></canvas>
+
+<div id="top" class="hud">
+  <div id="brand" class="panel">Penn<span>Simulator</span></div>
+  <div id="modes" class="panel">
+    <button id="mWalk" class="on">Walk <kbd>1</kbd></button>
+    <button id="mFly">Fly <kbd>2</kbd></button>
+    <button id="mOrbit">Explore <kbd>3</kbd></button>
+  </div>
+</div>
+<div id="where" class="hud panel"><b>University of Pennsylvania</b><small>&nbsp;</small></div>
+<div id="stats" class="hud panel"></div>
+<div id="mini" class="hud"><canvas id="minic" width="420" height="420"></canvas><div class="n">N</div></div>
+<div id="card" class="hud panel"><img class="ph" alt="" referrerpolicy="no-referrer"><h3></h3><div class="meta"></div><div class="roof"></div><p></p><div class="src">Building info: Penn Facilities &amp; Real Estate Services</div></div>
+<div id="keys" class="hud panel"></div>
+<div id="toast" class="hud panel"></div>
+
+<div id="start" class="overlay">
+  <div class="box">
+    <h1>Penn<span>Simulator</span></h1>
+    <p class="tag">Walk Locust Walk or fly over Franklin Field &mdash; a 1:1 stylised Penn campus built from the City of Philadelphia&rsquo;s 2022 LiDAR.</p>
+    <div class="btnrow">
+      <button class="btn" id="playWalk" disabled>Walk on the ground</button>
+      <button class="btn alt" id="playFly" disabled>Fly in the sky</button>
+      <button class="btn alt" id="playOrbit" disabled>Explore like a map</button>
+    </div>
+    <div id="load"><i></i></div><div id="loadmsg">Loading campus&hellip;</div>
+    <div class="grid">
+      <div><span>Move</span><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div>
+      <div><span>Look</span><span>Mouse &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd></span></div>
+      <div><span>Run / boost</span><span><kbd>Shift</kbd></span></div>
+      <div><span>Jump / climb</span><span><kbd>Space</kbd></span></div>
+      <div><span>Walk / Fly / Explore</span><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span></div>
+      <div><span>Explore: move / rotate / zoom</span><span>drag &middot; right-drag &middot; wheel</span></div>
+      <div><span>Trees on / off</span><span><kbd>H</kbd></span></div>
+      <div><span>Descend (fly)</span><span><kbd>C</kbd></span></div>
+      <div><span>Map &amp; teleport</span><span><kbd>M</kbd></span></div>
+      <div><span>Time of day</span><span><kbd>T</kbd></span></div>
+      <div><span>First / third person</span><span><kbd>V</kbd></span></div>
+      <div><span>Back to College Green</span><span><kbd>R</kbd></span></div>
+      <div><span>Aerial imagery / painted map</span><span><kbd>G</kbd></span></div>
+      <div><span>Labels</span><span><kbd>L</kbd></span></div>
+    </div>
+    <div class="credit">Unofficial fan project, not affiliated with the University of Pennsylvania.<br>
+      Heights, terrain &amp; trees: City of Philadelphia 2022 LiDAR via PASDA &middot; Materials are drawn, not photographed; colours of filmed halls from Google Maps 3D recordings &middot; Aerial imagery: City of Philadelphia 2024 via PASDA (NAIP as fallback) &middot; Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> &middot; Building names: Penn Facilities &amp; Real Estate Services</div>
+  </div>
+</div>
+
+<div id="mapov" class="overlay hidden">
+  <div id="mapbar"><input id="search" placeholder="Search a building or place, then click it to teleport&hellip;" autocomplete="off"><button class="btn alt" id="mapClose" style="padding:9px 14px;font-size:13px">Close (M)</button></div>
+  <div id="mapwrap"><canvas id="mapc" width="1400" height="1400"></canvas><div id="results" class="panel" style="display:none"></div></div>
+</div>
+
+<script src="js/three.min.js"></script>
+<script src="data/world.js?v=20261203-gates-v1"></script>
+<script src="js/quad-gates.js?v=20261203-gates-v1"></script>
+<script src="js/game.js?v=20261203-gates-v1"></script>
+</body>
+</html>
