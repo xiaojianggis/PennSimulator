@@ -4,13 +4,19 @@
 window.buildQuadrangleGate=function({THREE:T,scene,b}){
  const c=b.gateway,root=new T.Group();root.name=b.name+' detailed gate';root.position.set(b.c[0],c.base,b.c[1]);root.rotation.y=c.angle;scene.add(root);
  const brick='#674744',stone='#c4baa2',copper='#719f99',glass='#354d59',W=c.width,D=c.depth,H=c.body,tH=c.tower,tW=c.turret,rad=c.archRadius,spring=c.archSpring;
- const batches=new Map(),rib=[];let domes=0;
+ const batches=new Map(),rib=[];let domes=0;const windows=[],skippedWindows=[];
  const texture=draw=>{const a=document.createElement('canvas');a.width=a.height=512;draw(a.getContext('2d'),512);const t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;};
  const brickTex=texture((g,S)=>{g.fillStyle=brick;g.fillRect(0,0,S,S);for(let y=0;y<S;y+=16){g.fillStyle='#8c7b6a';g.fillRect(0,y,S,1);for(let x=(y/16%2)*-28;x<S;x+=56){g.fillStyle=['#674744','#704e49','#73514c','#60423e'][(Math.abs((x*13+y*7)|0)%4)];g.fillRect(x+1,y+2,53,12);g.fillStyle='#8c7b6a';g.fillRect(x,y,1,16);}}});brickTex.wrapS=brickTex.wrapT=T.RepeatWrapping;brickTex.repeat.set(3,4);
  const brickMat=new T.MeshLambertMaterial({map:brickTex}),stoneMat=new T.MeshLambertMaterial({color:stone}),darkStone=new T.MeshLambertMaterial({color:'#a69d88'}),copperMat=new T.MeshPhongMaterial({color:copper,shininess:24,specular:'#718d8d'}),glassMat=new T.MeshPhongMaterial({color:glass,shininess:70,specular:'#a7b8bc'}),darkMat=new T.MeshLambertMaterial({color:'#30383b'});
  const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{let g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(1,1,1)));if(!g.attributes.normal)g.computeVertexNormals();let a=batches.get(mat);if(!a){a={p:[],n:[],uv:[]};batches.set(mat,a);}a.p.push(...g.attributes.position.array);a.n.push(...g.attributes.normal.array);if(g.attributes.uv)a.uv.push(...g.attributes.uv.array);else for(let i=0;i<g.attributes.position.count;i++)a.uv.push(0,0);g.dispose();geo.dispose();};
  const box=(x,y,z,w,h,d,mat=stoneMat)=>add(new T.BoxGeometry(w,h,d),mat,x,y,z);
  const panel=(x,y,z,w,h,facing=0)=>{ // Recessed glass, projecting mullions and deep stone surround.
+  // Reserve the complete stone frame, including a small masonry gap, on its facade plane.
+  // The body and corner turrets share a facade: never place two independent window grids there.
+  const normal=[Math.sin(facing),Math.cos(facing)],tangent=[Math.cos(facing),-Math.sin(facing)];
+  const frame={x,y,z,w:w+.22,h:h+.25,facing,normal,tangent};
+  const clash=windows.some(q=>Math.cos(q.facing-facing)>.999 && Math.abs((x-q.x)*normal[0]+(z-q.z)*normal[1])<.25 && Math.abs((x-q.x)*tangent[0]+(z-q.z)*tangent[1])<(frame.w+q.w)/2+.08 && Math.abs(y-q.y)<(frame.h+q.h)/2+.08);
+  if(clash){skippedWindows.push(frame);return;}windows.push(frame);
   const group=new T.Matrix4().makeRotationY(facing),p=new T.Vector3(x,y,z);
   const part=(u,v,d,ww,hh,dd,m)=>{const a=new T.Vector3(u,v,d).applyMatrix4(group).add(p);add(new T.BoxGeometry(ww,hh,dd),m,a.x,a.y,a.z,0,facing,0);};
   part(0,0,0,w+.22,h+.25,.17,stoneMat);part(0,0,-.10,w,h,.08,glassMat);part(0,0,-.17,.065,h,.06,stoneMat);part(0,0,-.17,w,.065,.06,stoneMat);part(0,-h/2-.12,-.10,w+.4,.16,.32,stoneMat);
@@ -57,10 +63,10 @@ window.buildQuadrangleGate=function({THREE:T,scene,b}){
   for(let floor=0;floor<3;floor++){
    const y=spring+rad+1.3+floor*3.15;if(y+2.1>H-1.7)continue;
    box(0,y+.65,z+sign*.50,bayW,2.8,1.05,brickMat);box(0,y-.78,z+sign*.52,bayW+.42,.23,1.2);box(0,y+2.03,z+sign*.52,bayW+.42,.23,1.2);
-   for(const u of[-bayW*.31,0,bayW*.31])panel(u,y+.65,z+sign*1.07,bayW*.25,2.1,sign<0?0:Math.PI);
+   for(const u of[-bayW*.31,0,bayW*.31])panel(u,y+.65,z+sign*1.07,bayW*.21,2.1,sign<0?0:Math.PI);
   }
   for(const u of[-1.25,1.25])add(new T.ConeGeometry(.28,1.0,4),stoneMat,u,spring+rad+.65,z+sign*.4,Math.PI,Math.PI/4,0);
-  for(const x of[-W*.29,W*.29])for(const y of[2.3,6.0,10.1,14.1])if(y<H-1.2&&Math.abs(x)>rad+.6)panel(x,y,sign*(D/2+.03),1.5,1.9,sign<0?0:Math.PI);
+  for(const x of[-W*.29,W*.29])for(const y of[2.3,6.0,10.1,14.1])if(y<H-1.2&&Math.abs(x)>rad+.6 && Math.abs(x)+.75+.11+.08<cornerX-tW/2)panel(x,y,sign*(D/2+.03),1.5,1.9,sign<0?0:Math.PI);
   if(c.kind==='provost'){
    const faceTex=texture((g,S)=>{g.fillStyle='#263b42';g.beginPath();g.arc(S/2,S/2,239,0,Math.PI*2);g.fill();g.strokeStyle='#d4c28a';g.lineWidth=12;g.beginPath();g.arc(S/2,S/2,237,0,Math.PI*2);g.stroke();const roman=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];g.font='34px Georgia';g.fillStyle='#e2ce8e';g.textAlign='center';g.textBaseline='middle';for(let i=0;i<12;i++){let a=i*Math.PI/6-Math.PI/2;g.fillText(roman[i],256+Math.cos(a)*185,256+Math.sin(a)*185);}g.strokeStyle='#e2ce8e';g.lineWidth=11;g.lineCap='round';g.beginPath();g.moveTo(256,256);g.lineTo(169,184);g.moveTo(256,256);g.lineTo(353,158);g.stroke();});
    const m=new T.MeshLambertMaterial({map:faceTex,side:T.DoubleSide});add(new T.CircleGeometry(1.48,48),m,0,H-2.55,sign*(D/2+.23),0,sign>0?0:Math.PI,0);add(new T.TorusGeometry(1.55,.13,8,48),stoneMat,0,H-2.55,sign*(D/2+.24));
@@ -71,7 +77,7 @@ window.buildQuadrangleGate=function({THREE:T,scene,b}){
  for(const x of[-.55,0,.55]){box(x,H+.85,0,.37,1.8,.5,brickMat);box(x,H+1.82,0,.47,.18,.60,darkStone);}
  for(const[mat,a]of batches){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(a.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(a.uv,2));const m=new T.Mesh(g,mat);m.name=b.name+' structural surfaces';m.userData.buildingId=b.id;m.castShadow=m.receiveShadow=true;root.add(m);}
  const ribs=new T.BufferGeometry();ribs.setAttribute('position',new T.Float32BufferAttribute(rib,3));root.add(new T.LineSegments(ribs,new T.LineBasicMaterial({color:'#416b6b'})));
- root.userData={buildingId:b.id,copperDomes:domes,archPassage:true,clock:c.kind==='provost'};
+ root.userData={buildingId:b.id,copperDomes:domes,archPassage:true,clock:c.kind==='provost',windows,skippedWindows:skippedWindows.length};
  return root;
 };
 })();
