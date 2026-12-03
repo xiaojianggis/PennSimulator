@@ -234,7 +234,7 @@ const STYLE = [   // name, kind, wall, flat roof, pitched roof
   [/Annenberg Public Policy/, 'glass', '#9a9478', '#d9d7cf', '#c9cdd0'], [/Annenberg School/, 'concrete', '#d2ccbc', '#3f4147', '#8a8f94'],
   [/Caster/, 'brick', '#7a5a48', '#44464c', '#44464c'], [/Addams/, 'brick', '#8f4337', '#44464c', '#7fb0a4'],
   [/Cohen Hall/, 'gothic', '#93a07c', '#3f434a', '#3f434a'], [/Dinan/, 'brick', '#8a4034', '#44464c', '#44464c'],
-  [/Fisher Fine|Furness/, 'gothic', '#a2392e', '#4a3c3a', '#9a4a3c'], [/Houston Hall/, 'gothic', '#a39c8c', '#44464c', '#8f9499'],
+  [/Fisher Fine|Furness/, 'plainBrick', '#a2392e', '#4a3c3a', '#9a4a3c'], [/Houston Hall/, 'gothic', '#a39c8c', '#44464c', '#8f9499'],
   [/Lauder/, 'brick', '#6f5244', '#44464c', '#9aa0a0'], [/Lerner/, 'brick', '#7a3d33', '#44464c', '#4a4f58'],
   [/McNeil Building/, 'brick', '#8a4a3a', '#3f4147', '#8fa39a'], [/Franklin Field|Weightman/, 'brick', '#93503c', '#6a6660', '#8a8f94'],
   [/Solomon/, 'brick', '#5f4a3e', '#8a8372', '#8a8372'], [/Steinberg Conference/, 'brick', '#9a4a3c', '#cfcdc6', '#cfcdc6'],
@@ -252,7 +252,7 @@ const BUILDING_DETAILS = [
   [/Caster/, 'brickPier', '#887563', '#484e4e', '#67746e', 3.5, 2.5],
   [/Addams/, 'brick', '#9d7966', '#4e5352', '#6d9485', 4.0, 3.6],
   [/Dinan/, 'brickPier', '#9a6655', '#4c504f', '#69756f', 3.8, 3.2],
-  [/Fisher Fine|Furness/, 'gothic', '#a64f42', '#57534e', '#a04e43', 4.4, 3.3],
+  [/Fisher Fine|Furness/, 'plainBrick', '#a64f42', '#57534e', '#a04e43', 4.4, 3.3],
   [/Franklin Building Annex/, 'brick', '#9a6b5c', '#938c7b', '#8f9488', 3.5, 3.0],
   [/Franklin Building/, 'brickPier', '#a56959', '#4c5150', '#707c78', 3.7, 3.2],
   [/Meyerson/, 'brick', '#986352', '#454b4e', '#81a899', 3.8, 3.2],
@@ -475,7 +475,7 @@ function buildBuildings() {
           // nb bays fitted to the wall's length, nf floors fitted to its height, anything above the last full floor left plain
           let outer = onOutline(b, ax, az) && onOutline(b, bx, bz) && onOutline(b, (ax + bx) / 2, (az + bz) / 2), ylo = facadeLayout(b).base; const top = Math.min(ya, yb, band);
           if (!outer && !fcol && !f.w) { const rv = roofTop[Math.floor(((az + bz) / 2 + nz * 2.4 + HALF) / 2) * DN + Math.floor(((ax + bx) / 2 + nx * 2.4 + HALF) / 2)], low = rv > -1e8 ? rv : b.yt; if (top - low >= 7) { outer = true; ylo = low + 0.45; } }   // a set-back upper part two floors or more above the roof beside it (a tower) has windows too
-          const Hf = top - ylo, nb = l < (b.district==='pavilion'?.1:2.2) ? 0 : Math.max(1, Math.round(l / facadeLayout(b).bay)), nf = Hf < 3 ? 0 : Math.floor(Hf / facadeLayout(b).floor), win = outer && nb && nf && !fcol && !f.w && !f.blank;
+          const Hf = top - ylo, nb = l < (b.district==='pavilion'?.1:2.2) ? 0 : Math.max(1, Math.round(l / facadeLayout(b).bay)), nf = Hf < 3 ? 0 : Math.floor(Hf / facadeLayout(b).floor), win = b.id!==51469213 && outer && nb && nf && !fcol && !f.w && !f.blank;
           const vf = y => clamp(b.district==='pavilion'?(y-ylo)/facadeLayout(b).floor:(y-ylo)/Hf*nf, 0, nf + 0.02) / B, A0 = [ax, y0, az, 0, 0], A1 = [ax, ya, az, 0, win ? vf(ya) : 0], B0 = [bx, y0, bz, nb / B, 0], B1 = [bx, yb, bz, nb / B, win ? vf(yb) : 0];
           const fe = facadeFor(ax, az, bx, bz);
           const wq = (a0, a1, b0, b1, cc, plain) => { for (const q of sgn > 0 ? [a0, b1, b0, a0, a1, b1] : [a0, b0, b1, a0, b1, a1]) { if (fe) { fpush(fe, q[0], q[1], q[2], nx, nz); continue; } P.push(q[0], q[1], q[2]); Nn.push(nx, 0, nz); C.push(cc.r * sh, cc.g * sh, cc.b * sh); if (b.id === 51469206) U.push((q[0] * dx + q[2] * dz) / l / 5.4, (q[1] - b.yt) / 7); else U.push(plain ? 0.01 : q[3], plain ? 0.01 : q[4]); } };
@@ -742,6 +742,68 @@ function buildBuildings() {
     world.irvineReference={towerWindowFaces:4,apseLancets:2,commons:true,roofFaces:b.rf.length,spireTop:74.3};
   }
 
+  function fisherDetails(b){
+    // Reference-specific facade sheets use metres, not a repeating Gothic window tile.
+    // Keep the LiDAR roof/body; each opening belongs to exactly one wall segment.
+    const group=new THREE.Group();group.name='Fisher reference facades';scene.add(group);
+    const base=b.yt, windows=[],faces=[];
+    function wall(ax,an,bx,bn,lo,hi,kind,count=1){
+      const az=-an,bz=-bn,dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);let nx=dz/L,nz=-dx/L;
+      const centre=kind==='tower'?[100.3,-196.25]:kind==='apse'||kind==='lower'?[114.39,-209.95]:[108.1,-188.6];
+      if(((ax+bx)/2-centre[0])*nx+((az+bz)/2-centre[1])*nz<0){nx=-nx;nz=-nz;}
+      const ca=document.createElement('canvas'),ppm=48;ca.width=Math.max(128,Math.ceil(L*ppm));ca.height=Math.max(128,Math.ceil((hi-lo)*ppm));const g=ca.getContext('2d'),sx=ca.width/L,sy=ca.height/(hi-lo);
+      g.scale(sx,sy);g.translate(0,hi-lo);g.scale(1,-1);g.fillStyle='#a45044';g.fillRect(0,0,L,hi-lo);
+      const rough=kind==='lower';for(let y=0;y<hi-lo;y+=rough?.38:.18){g.fillStyle=rough?'#875348':'#8c4a3e';g.fillRect(0,y,L,rough?.028:.012);for(let x=(Math.round(y/(rough?.38:.18))%2)*-.5;x<L;x+=rough?1.1:.46){g.fillStyle='rgba(65,35,28,.15)';g.fillRect(x,y,.013,rough?.38:.18);}}
+      function opening(x,y,w,h,arch=false){
+        // x and y are centre and bottom in world metres; masonry remains between bays.
+        if(x-w/2<.16||x+w/2>L-.16||y<lo+.3||y+h>hi-.18)return;
+        windows.push({face:faces.length,x,y,w,h});const py=y-lo,r=arch?w/2:0;
+        const shape=(pad)=>{const left=x-w/2-pad,right=x+w/2+pad,bot=py-pad,shoulder=py+h-r;g.beginPath();g.moveTo(left,bot);g.lineTo(right,bot);if(arch){g.lineTo(right,shoulder);g.arc(x,shoulder,r+pad,0,Math.PI);}else{g.lineTo(right,py+h+pad);g.lineTo(left,py+h+pad);}g.closePath();};
+        g.fillStyle='#793b34';shape(.17);g.fill();g.fillStyle='#c3b7a2';shape(.06);g.fill();g.fillStyle='#34404a';shape(0);g.fill();g.save();shape(0);g.clip();const grad=g.createLinearGradient(x-w/2,py,x+w/2,py+h);grad.addColorStop(0,'#7d9298');grad.addColorStop(.5,'#42545b');grad.addColorStop(1,'#263a43');g.fillStyle=grad;g.fillRect(x-w/2,py,w,h);g.fillStyle='#8d6253';g.fillRect(x-.045,py,.09,h);g.fillRect(x-w/2,py+h*.46,w,.07);g.restore();g.fillStyle='#bc7660';g.fillRect(x-w/2-.16,py-.11,w+.32,.12);
+      }
+      const row=(y,w,h,arch=false,n=count)=>{for(let i=0;i<n;i++)opening(L*(i+.5)/n,y,w,h,arch);};
+      if(kind==='hall'){row(base+9.1,1.65,2.65);row(base+14.1,1.9,3.1,true);for(const y of[base+8,base+13.2]){g.fillStyle='#aa6551';g.fillRect(0,y-lo,L,.19);}}
+      if(kind==='apse'){row(base+9.1,1.5,1.65,true);row(base+13,1.35,1.8);row(base+16.1,1.5,2.3,true);}
+      if(kind==='lower'){if(L>2)row(base+1.3,.5,.8,false,1);}
+      if(kind==='wing'){for(const y of[base+1.1,base+4.6])row(y,1.35,2.1);}
+      if(kind==='rear'){for(const y of[base+1.5,base+5.3,base+9.1])row(y,1.45,2.25);}
+      if(kind==='tower'){row(base+2,1.4,2.3,true,2);row(base+6.8,1.5,2.4,true,2);row(base+12.5,2.35,7.4,true,2);row(base+23.3,.75,1.1,true,5);for(const y of[base+11.6,base+21.8]){g.fillStyle='#ac6654';g.fillRect(0,y-lo,L,.28);}}
+      if(kind==='portal'){
+        const cx=L/2,py=base+2.5-lo,ww=4.25,r=ww/2,shoulder=py+3.4;
+        const archPath=(pad)=>{g.beginPath();g.moveTo(cx-r-pad,py);g.lineTo(cx+r+pad,py);g.lineTo(cx+r+pad,shoulder);g.arc(cx,shoulder,r+pad,0,Math.PI);g.closePath();};
+        g.fillStyle='#71392e';archPath(.48);g.fill();g.fillStyle='#c17d68';archPath(.25);g.fill();g.fillStyle='#302728';archPath(0);g.fill();
+        g.fillStyle='#4d362e';g.fillRect(cx-r+.36,py,ww-.72,3.3);g.fillStyle='#597278';for(const x of[-1.1,-.37,.37,1.1])g.fillRect(cx+x-.23,py+.5,.46,2.1);g.fillStyle='#b1a07c';g.fillRect(cx-.04,py,.08,3.3);
+        g.strokeStyle='#884b40';g.lineWidth=.045;for(let i=0;i<15;i++){let a=i*Math.PI/14;g.beginPath();g.moveTo(cx+Math.cos(a)*(r+.04),shoulder+Math.sin(a)*(r+.04));g.lineTo(cx+Math.cos(a)*(r+.5),shoulder+Math.sin(a)*(r+.5));g.stroke();}
+      }
+      const tex=new THREE.CanvasTexture(ca);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+      const geo=new THREE.BufferGeometry(),off=.09;
+      geo.setAttribute('position',new THREE.Float32BufferAttribute([ax+nx*off,lo,az+nz*off,bx+nx*off,lo,bz+nz*off,bx+nx*off,hi,bz+nz*off,ax+nx*off,hi,az+nz*off],3));geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();
+      const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide}));mesh.userData.buildingId=b.id;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);faces.push({kind,L,lo,hi});
+    }
+    // Long reading-room facades: broad segmental heads above rectangular sash windows.
+    wall(107.43,210.74,104.22,182.42,base+7.9,base+18.6,'hall',7);
+    wall(118.13,180.84,121.34,209.16,base+7.9,base+18.6,'hall',7);
+    const inner=[[121.34,209.16],[121.11,211.88],[119.86,214.31],[117.78,216.07],[115.17,216.9],[112.45,216.68],[110.03,215.42],[108.26,213.34],[107.43,210.74]];
+    for(let i=0;i<inner.length-1;i++)wall(...inner[i],...inner[i+1],base+7.85,base+18.6,'apse');
+    const outer=[[125.28,210.31],[124.47,214.09],[122.39,217.34],[119.31,219.67],[115.61,220.78],[111.76,220.53],[108.24,218.95],[105.49,216.24],[103.85,212.75],[103.54,208.9]];
+    for(let i=0;i<outer.length-1;i++)wall(...outer[i],...outer[i+1],b.y,base+6.6,'lower');
+    wall(101.67,211.39,100.57,201.75,b.y,base+6.6,'wing',2);
+    wall(88.36,185.42,86.19,166.35,b.y,base+9.05,'wing',5);
+    wall(133.1,206.32,129.7,176.41,b.y,base+7.85,'wing',7);
+    wall(90.92,167.22,124.41,163.42,b.y,base+15.55,'rear',9);
+    // Four tower faces, with two large reading-room windows rather than six storeys of lancets.
+    const tower=[[94.27,191.4],[105.1,190.17],[106.34,201.1],[95.51,202.33]];
+    for(let i=0;i<4;i++)wall(...tower[i],...tower[(i+1)%4],b.y,base+27.65,'tower');
+    wall(84.78,185.83,85.59,192.98,b.y,base+11.65,'portal');
+    // Modelled approach stairs and red sandstone side cheeks, aligned to the west-facing porch.
+    const mx=85.185,mz=-189.405,dx=.81,dz=-7.15,L=Math.hypot(dx,dz),nx=dz/L,nz=-dx/L,landing=base+2.5;
+    const ground=terrainH(mx+nx*6,mz+nz*6),rise=Math.max(.25,landing-ground),n=Math.ceil(rise/.17),run=Math.min(6.5,n*.29),angle=-Math.atan2(dz,dx);
+    const mat=new THREE.MeshLambertMaterial({color:'#a26e61'}),stoneMat=new THREE.MeshLambertMaterial({color:'#965348'});
+    for(let i=0;i<n;i++){const depth=run*(n-i)/n,h=rise*(i+1)/n;const m=new THREE.Mesh(new THREE.BoxGeometry(6.3,h,depth),mat);m.rotation.y=angle;m.position.set(mx+nx*depth/2,ground+h/2,mz+nz*depth/2);m.castShadow=m.receiveShadow=true;group.add(m);}
+    for(const side of[-1,1])for(let i=0;i<n;i++){const t=(i+.5)/n,h=.7+rise*(1-t),m=new THREE.Mesh(new THREE.BoxGeometry(.42,h,run/n+.02),stoneMat);m.rotation.y=angle;m.position.set(mx+side*dx/L*3.35+nx*run*t,ground+h/2,mz+side*dz/L*3.35+nz*run*t);group.add(m);}
+    world.fisherReference={faces:faces.length,windows:windows.length,sideEntrance:true,stairs:n,windowsLayout:windows};
+  }
+
   function quadDormerWindows(b){
     if(!b.dormers)return;useKind('quad');const colour=buildingStyle(b).wall;
     for(const row of b.dormers){let[a,an,c,cn,base,top,side]=row;if(side<0)[a,an,c,cn]=[c,cn,a,an];const az=-an,cz=-cn,dx=c-a,dz=cz-az,L=Math.hypot(dx,dz),nx=dz/L,nz=-dx/L;
@@ -754,7 +816,7 @@ function buildBuildings() {
     if(b.gateway && window.buildQuadrangleGate){const gate=window.buildQuadrangleGate({THREE,scene,b});(world.quadGates||(world.quadGates=[])).push(gate.userData);continue;}
     if (b.rf && CLEAN[b.id] && !Q.has('photo')) { lmTris += cleanLandmark(b, cleanMetadata(b), CLEAN[b.id]); continue; }
     if (b.rf && LM[b.id] && LM[b.id].img && Q.has('photo')) { openSink(CLEAN[b.id] && Q.has('videoroof') ? LM[b.id] : null); lmTris += landmark(b, LM[b.id]); lmTris += closeSink(); continue; }      // Optional photographic comparison requires an actual atlas.
-    if (b.rf) { openSink(LM[b.id]); lidarRoof(b, col, rc); lmTris += closeSink(); closeFronts(b); if (b.id === 51469206) irvineDetails(b);if(b.district==='quadrangle')quadDormerWindows(b); continue; }
+    if (b.rf) { openSink(LM[b.id]); lidarRoof(b, col, rc); lmTris += closeSink(); closeFronts(b); if (b.id === 51469206) irvineDetails(b);if(b.id===51469213)fisherDetails(b);if(b.district==='quadrangle')quadDormerWindows(b); continue; }
     prism(b.p, b.y, b.top, b.yt, col, rc);
     if (b.parts) for (const p of b.parts) prism(p.p, b.top - 0.2, p.top, b.yt, col, rc);
   }
