@@ -779,7 +779,7 @@ function buildBuildings() {
       box(0,floor+3.25,1.15,9.4,.32,2.9);for(const u of[-4.4,4.4])box(u,floor+1.55,2.1,.38,3.1,.38);
       for(let i=0;i<steps;i++){
         const depth=run*(steps-i)/steps,h=rise*(i+1)/steps;box(0,ground+h/2,landingDepth+depth/2,width,h,depth);
-        const ring=[local(-width/2,0,landingDepth),local(width/2,0,landingDepth),local(width/2,0,landingDepth+depth),local(-width/2,0,landingDepth+depth)].flatMap(p=>[p.x,p.z]);addSolid([ring],ground,ground+h,{...b,rf:null});
+        const ring=[local(-width/2,0,0),local(width/2,0,0),local(width/2,0,landingDepth+depth),local(-width/2,0,landingDepth+depth)].flatMap(p=>[p.x,p.z]);addSolid([ring],ground,ground+h,{...b,rf:null});
       }
       for(const u of[-width/2,-width/6,width/6,width/2]){
         bar([u,floor+1,0],[u,floor+1,landingDepth]);bar([u,floor+1,landingDepth],[u,ground+1,landingDepth+run]);
