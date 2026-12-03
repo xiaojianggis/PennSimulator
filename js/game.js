@@ -129,6 +129,7 @@ function paintWorld(ctx, o) {        // ctx is already transformed so that 1 uni
     if (k[0] === 'pitch' && fine) { ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 0.22; ctx.stroke(); }
     if (k[0] === 'parking' && fine) { ctx.save(); ctx.clip('evenodd'); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 0.15; const r = a.p[0]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); } ctx.beginPath(); for (let x = x0; x < x1; x += 2.7) { ctx.moveTo(x, z0); ctx.lineTo(x + (z1 - z0) * 0.18, z1); } ctx.stroke(); ctx.restore(); }
   }
+  ctx.fillStyle='#aa806c';ctx.fillRect(23,-228,8.2,13);ctx.strokeStyle='#c5c0af';ctx.lineWidth=.22;ctx.strokeRect(23,-228,8.2,13);
   for(const a of W.areas) if(a.paint==='franklin') paintFranklinField(ctx,a);
   const veh = W.roads.filter(r => !WALKS[r.k] && !r.t), walk = W.roads.filter(r => WALKS[r.k]);
   // sidewalks under streets
@@ -1024,6 +1025,25 @@ function makeTreeModel(seed, conifer) {            // unit tree: height 1, crown
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3)); lg.setAttribute('normal', new THREE.Float32BufferAttribute(LN, 3)); lg.setAttribute('uv', new THREE.Float32BufferAttribute(LU, 2)); lg.setAttribute('color', new THREE.Float32BufferAttribute(LC, 3)); lg.setIndex(LI);
   return [bg, lg];
 }
+function buildFranklinStatue(){
+  const x=27.1,z=-220.8,y=terrainH(x,z),g=new THREE.Group();g.name='Benjamin Franklin seated statue';g.position.set(x,y,z);g.rotation.y=Math.PI;scene.add(g);
+  const stone=new THREE.MeshLambertMaterial({color:'#b8b3a4'}),bronze=new THREE.MeshPhongMaterial({color:'#303e38',shininess:24,specular:'#657467'});
+  function box(x,y,z,w,h,d,mat=stone){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m;}
+  function ell(x,y,z,rx,ry,rz){const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),bronze);m.position.set(x,y,z);m.scale.set(rx,ry,rz);m.castShadow=true;g.add(m);return m;}
+  function limb(a,b,r1,r2){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,v.length(),10),bronze);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());m.castShadow=true;g.add(m);}
+  box(0,.12,0,3.8,.24,3.4);box(0,.35,0,3.15,.23,2.8);box(0,.58,0,2.6,.24,2.25);box(0,1.32,0,1.95,1.35,1.7);box(0,2.04,0,2.5,.20,2.15);box(0,2.22,0,2.65,.16,2.3);
+  // Armchair, long coat, bent legs and a book give the seated memorial its recognizable silhouette.
+  box(0,2.98,-.22,1.22,1.25,.18,bronze);box(0,2.62,.03,1.2,.16,.95,bronze);
+  for(const s of[-1,1]){box(s*.63,2.94,.02,.13,.12,.96,bronze);limb([s*.53,2.32,-.28],[s*.53,2.97,-.28],.065,.065);}
+  ell(0,3.22,-.02,.47,.65,.30);ell(0,3.80,.05,.15,.17,.16);ell(0,4.08,.06,.255,.31,.235);ell(0,3.99,-.10,.29,.26,.23);ell(0,4.18,.13,.21,.21,.15);ell(0,4.06,.285,.055,.08,.06);
+  for(const side of[-1,1])limb([side*.08,3.55,.27],[side*.25,3.04,.28],.035,.045);
+  for(const s of[-1,1]){limb([s*.24,2.84,.05],[s*.34,2.78,.65],.20,.18);limb([s*.34,2.78,.65],[s*.35,2.35,.82],.17,.12);ell(s*.35,2.35,.98,.15,.10,.31);limb([s*.40,3.58,.03],[s*.62,3.08,.12],.19,.13);limb([s*.62,3.08,.12],[s*.57,3.01,.57],.12,.085);ell(s*.57,3.01,.57,.10,.075,.13);}
+  const coat=box(0,2.72,.42,.64,.78,.15,bronze);coat.rotation.x=-.26;const book=box(-.40,3.03,.52,.38,.08,.32,bronze);book.rotation.z=.10;
+  const c=document.createElement('canvas');c.width=512;c.height=256;const ctx=c.getContext('2d');ctx.fillStyle='#aaa594';ctx.fillRect(0,0,512,256);ctx.fillStyle='#655f53';ctx.textAlign='center';ctx.font='30px Georgia';ctx.fillText('BENJAMIN',256,102);ctx.fillText('FRANKLIN',256,146);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const plaque=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.60),new THREE.MeshLambertMaterial({map:tx}));plaque.position.set(0,1.35,.857);g.add(plaque);
+  addSolid([[x-1.9,z-1.7,x+1.9,z-1.7,x+1.9,z+1.7,x-1.9,z+1.7]],y,y+2.3,{rf:null});
+  world.franklinStatue={x,z,seated:true,height:4.4};
+}
+
 const forest = { near: [], last: null };
 function setTrees(on = true) { world.treesOn = on; for (const o of world.treeObjs || []) o.visible = on; if (on && forest.T) updateForest(true); }
 function buildTrees() {
@@ -1145,18 +1165,20 @@ function setMode(m) {
 function hint() {
   $('keys').innerHTML = state.mode === 'orbit' ? '<b>Drag</b> move &nbsp; <b>Right-drag</b> / <kbd>Shift</kbd>+drag rotate &amp; tilt &nbsp; <b>Wheel</b> zoom &nbsp; <b>Double-click</b> fly to &nbsp; <kbd>N</kbd> north up &nbsp; <kbd>U</kbd> top-down &nbsp; <kbd>H</kbd> trees &nbsp; <kbd>L</kbd> labels &nbsp; <kbd>G</kbd> imagery &nbsp; <kbd>1</kbd> walk here'
     : state.mode === 'walk'
-    ? '<kbd>WASD</kbd> walk &nbsp; <kbd>Shift</kbd> run &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>2</kbd>/<kbd>F</kbd> fly &nbsp; <kbd>M</kbd> map &nbsp; <kbd>T</kbd> time &nbsp; <kbd>G</kbd> imagery &nbsp; <kbd>V</kbd> view'
-    : '<kbd>WASD</kbd> fly &nbsp; <kbd>Space</kbd> up &nbsp; <kbd>C</kbd> down &nbsp; <kbd>Shift</kbd> boost &nbsp; <kbd>1</kbd>/<kbd>F</kbd> land &amp; walk &nbsp; <kbd>M</kbd> map &nbsp; <kbd>T</kbd> time';
+    ? '<kbd>WASD</kbd> walk &nbsp; <kbd>Shift</kbd> run &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>2</kbd>/<kbd>Y</kbd> fly &nbsp; <kbd>M</kbd> map &nbsp; <kbd>T</kbd> time &nbsp; <kbd>G</kbd> imagery &nbsp; <kbd>V</kbd> view'
+    : '<kbd>WASD</kbd> fly &nbsp; <kbd>Space</kbd> up &nbsp; <kbd>C</kbd> down &nbsp; <kbd>Shift</kbd> boost &nbsp; <kbd>1</kbd>/<kbd>Y</kbd> land &amp; walk &nbsp; <kbd>M</kbd> map &nbsp; <kbd>T</kbd> time';
 }
 let toastT = 0; function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); toastT = 3.2; }
 
 addEventListener('keydown', e => {
-  if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Escape') toggleMap(false); return; }
+  if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { if (e.code === 'Escape') toggleMap(false); return; }
+  if(mapOpen){if(e.code==='Escape')toggleMap(false);return;}
+  if(e.target?.tagName==='BUTTON'&&(e.key==='Enter'||e.key===' '))return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
   if (e.repeat) return; keys.add(e.code);
   if (!state.playing) { if (e.code === 'Enter') start('walk'); return; }
   switch (e.code) {
-    case 'Digit1': setMode('walk'); break; case 'Digit2': setMode('fly'); break; case 'Digit3': setMode('orbit'); break; case 'KeyF': setMode(state.mode === 'walk' ? 'fly' : 'walk'); break;
+    case 'Digit1': setMode('walk'); break; case 'Digit2': setMode('fly'); break; case 'Digit3': setMode('orbit'); break; case 'KeyY': setMode(state.mode === 'walk' ? 'fly' : 'walk'); break;
     case 'KeyN': if (state.mode === 'orbit') orb.yaw = 0; break; case 'KeyU': if (state.mode === 'orbit') orb.tilt = orb.tilt < 0.05 ? 0.85 : 0; break;
     case 'KeyH': setTrees(world.treesOn === false); toast('Trees ' + (world.treesOn ? 'on' : 'off')); break;
     case 'KeyV': state.first = !state.first; break; case 'KeyM': toggleMap(); break; case 'KeyT': setTOD((state.tod + 1) % TOD.length); break;
@@ -1173,7 +1195,7 @@ let dragBtn = 0; canvas.addEventListener('contextmenu', e => e.preventDefault())
 canvas.addEventListener('dblclick', e => { if (state.mode !== 'orbit' || !state.playing) return; const g = groundUnder(e.clientX, e.clientY); if (g) { orb.x = g.x; orb.z = g.z; orb.dist *= 0.5; orbClamp(); } });
 canvas.addEventListener('mousedown', e => { dragging = true; dragBtn = e.button === 2 || e.button === 1 || e.shiftKey || e.ctrlKey || e.altKey ? 2 : 0; if (state.mode === 'orbit') return; if (state.playing && !document.pointerLockElement && canvas.requestPointerLock) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } });
 addEventListener('mouseup', () => dragging = false);
-addEventListener('mousemove', e => { if (!state.playing || mapOpen) return;
+addEventListener('mousemove', e => { if (!state.playing || mapOpen || settingsOpen) return;
   if (state.mode === 'orbit') { if (!dragging) return;
     if (dragBtn === 2) { orb.yaw -= e.movementX * 0.005; orb.tilt -= e.movementY * 0.004; }
     else { const mpp = orb.dist * 2 * Math.tan(camera.fov * Math.PI / 360) / innerHeight, sy = Math.sin(orb.yaw), cy = Math.cos(orb.yaw), dr = -e.movementX * mpp, df = e.movementY * mpp / Math.max(0.3, Math.cos(orb.tilt)); orb.x += cy * dr - sy * df; orb.z += -sy * dr - cy * df; }
@@ -1337,20 +1359,79 @@ function drawBigMap(hi) {
   if (hi) { mg.beginPath(); mg.arc((hi.x + HALF) * k, (hi.z + HALF) * k, 12, 0, 7); mg.strokeStyle = '#ffdd55'; mg.lineWidth = 4; mg.stroke(); }
   arrow(mg, (state.pos.x + HALF) * k, (state.pos.z + HALF) * k, -state.yaw, 13);
 }
-function toggleMap(on) {
-  mapOpen = on === undefined ? !mapOpen : on; $('mapov').classList.toggle('hidden', !mapOpen);
-  if (mapOpen) { if (document.exitPointerLock) document.exitPointerLock(); keys.clear(); drawBigMap(); $('search').value = ''; $('results').style.display = 'none'; setTimeout(() => $('search').focus(), 30); } else canvas.focus();
+let chosenStart=null;
+function chooseStartPoint(x,z,name){
+  const hit=W.buildings.find(b=>pip(b.p[0],x,z));
+  chosenStart={x,z,n:name||hit?.name||'Selected map location'};
+  $('mapSelection').textContent=chosenStart.n;$('startHere').disabled=false;drawBigMap(chosenStart);$('results').style.display='none';
 }
-mapc.addEventListener('click', e => { const r = mapc.getBoundingClientRect(); teleport((e.clientX - r.left) / r.width * 2 * HALF - HALF, (e.clientY - r.top) / r.height * 2 * HALF - HALF, true); toggleMap(false); });
-$('mapClose').onclick = () => toggleMap(false);
-$('search').addEventListener('input', e => {
-  const q = e.target.value.trim().toLowerCase(), box = $('results'); box.innerHTML = ''; if (q.length < 2) { box.style.display = 'none'; return; }
-  const hits = places.filter(p => p.n.toLowerCase().includes(q)).sort((a, b) => (a.k > b.k ? -1 : 1)).slice(0, 12); box.style.display = hits.length ? 'block' : 'none';
-  for (const h of hits) { const bt = document.createElement('button'); bt.innerHTML = h.n.replace(/</g, '&lt;') + ' <small>' + h.k + '</small>'; bt.onmouseenter = () => drawBigMap(h); bt.onclick = () => { teleport(h.x, h.z + (h.b ? Math.sqrt(h.b.a) * 0.6 + 6 : 0), true); state.yaw = 0; toggleMap(false); toast('Teleported to ' + h.n); }; box.appendChild(bt); }
-});
+function showPlaceResults(query=''){
+  const box=$('results');box.innerHTML='';const q=query.trim().toLowerCase();
+  const hits=places.filter(p=>q?p.n.toLowerCase().includes(q):p.b?.penn).sort((a,b)=>a.n.localeCompare(b.n)).slice(0,q?18:12);
+  box.style.display=hits.length&&q?'block':'none';
+  for(const h of hits){const bt=document.createElement('button');bt.textContent=h.n+' · '+h.k;bt.onmouseenter=()=>drawBigMap(h);bt.onclick=()=>chooseStartPoint(h.x,h.z,h.n);box.appendChild(bt);}
+}
+function toggleMap(on) {
+  if(!world.ready)return;
+  mapOpen=on===undefined?!mapOpen:on;$('mapov').classList.toggle('hidden',!mapOpen);
+  if(mapOpen){if(document.exitPointerLock)document.exitPointerLock();keys.clear();$('search').value='';$('startMode').value=state.mode;chosenStart=null;$('startHere').disabled=true;$('mapSelection').textContent='Choose a starting place';drawBigMap();showPlaceResults();setTimeout(()=>$('search').focus(),30);}
+  else canvas.focus();
+}
+mapc.addEventListener('click',e=>{const r=mapc.getBoundingClientRect();chooseStartPoint((e.clientX-r.left)/r.width*2*HALF-HALF,(e.clientY-r.top)/r.height*2*HALF-HALF);});
+$('mapClose').onclick=()=>toggleMap(false);
+$('search').addEventListener('input',e=>showPlaceResults(e.target.value));
+$('search').addEventListener('keydown',e=>{if(e.key==='Enter')$('results').querySelector('button')?.click();});
+$('startHere').onclick=()=>{
+  if(!chosenStart)return;const pick=chosenStart,mode=$('startMode').value;toggleMap(false);
+  if(!state.playing)start(mode);else setMode(mode);
+  teleport(pick.x,pick.z,true);
+  if(mode==='orbit'){orb.x=state.pos.x;orb.z=state.pos.z;orb.dist=180;orb.tilt=.85;}
+  state.yaw=0;toast('Starting at '+pick.n);
+};
+$('chooseStart').onclick=()=>toggleMap(true);
+$('mini').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleMap(true);}});
 
+// ---------------------------------------------------------------- display, weather, settings and photos
+let retroEnabled = false, rainEnabled = false, settingsOpen = false, photoMode = false;
+let photoPrevious = null, pendingPhoto = false;
+const rainPositions = new Float32Array(1800 * 3);
+for (let i = 0; i < rainPositions.length; i += 3) { rainPositions[i] = (Math.random() - .5) * 100; rainPositions[i+1] = Math.random() * 65; rainPositions[i+2] = (Math.random() - .5) * 100; }
+const rainGeometry = new THREE.BufferGeometry(); rainGeometry.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+const rain = new THREE.Points(rainGeometry, new THREE.PointsMaterial({color:0xc5d7eb,size:.13,transparent:true,opacity:.65,depthWrite:false})); rain.visible=false; rain.frustumCulled=false; scene.add(rain);
+function setRetro(on) {retroEnabled=on; document.body.classList.toggle('retro',on); $('retroSetting').checked=on; resize();}
+function setRain(on) {rainEnabled=on;rain.visible=on;$('rainSetting').checked=on;}
+function showSettings(on) {settingsOpen=on;keys.clear();$('settingsOverlay').classList.toggle('hidden',!on);if(on){document.exitPointerLock?.();$('timeSetting').value=state.tod;$('labelSetting').checked=labelsOn;$('closeSettings').focus();}else $('openSettings').focus();}
+function togglePhoto() {
+ if(!state.playing)return;
+ photoMode=!photoMode;document.body.classList.toggle('photograph',photoMode);keys.clear();
+ if(photoMode){photoPrevious={mode:state.mode,first:state.first,labels:labelsOn};setMode('fly');state.first=true;setLabels(false);document.exitPointerLock?.();}
+ else {setMode(photoPrevious.mode);state.first=photoPrevious.first;setLabels(photoPrevious.labels);}
+}
+$('openSettings').onclick=()=>showSettings(true);$('closeSettings').onclick=()=>showSettings(false);
+$('openPhoto').onclick=togglePhoto;$('leavePhoto').onclick=togglePhoto;$('takePhoto').onclick=()=>pendingPhoto=true;
+$('openMap').onclick=()=>{if(state.playing)toggleMap();};$('mini').style.pointerEvents='auto';$('mini').style.cursor='pointer';$('mini').onclick=()=>toggleMap(true);
+$('retroSetting').onchange=e=>setRetro(e.target.checked);$('rainSetting').onchange=e=>setRain(e.target.checked);
+$('shadowSetting').onchange=e=>{renderer.shadowMap.enabled=e.target.checked;scene.traverse(o=>{if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])m.needsUpdate=true;});};
+$('labelSetting').onchange=e=>setLabels(e.target.checked);$('timeSetting').onchange=e=>setTOD(+e.target.value);
+addEventListener('keydown',e=>{
+ if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(mapOpen)toggleMap(false);else if(photoMode)togglePhoto();else showSettings(!settingsOpen);return;}
+ if(settingsOpen){if(e.code==='Tab'){const nodes=[...$('settingsOverlay').querySelectorAll('input,select,button')],first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}e.stopImmediatePropagation();return;}
+ if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.repeat)return;
+ if(e.code==='KeyF'){e.stopImmediatePropagation();setRetro(!retroEnabled);}
+ if(e.code==='KeyP'){e.stopImmediatePropagation();togglePhoto();}
+ if(photoMode&&e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();pendingPhoto=true;}
+},true);
+for(const b of document.querySelectorAll('[data-key]')){
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);if(b.dataset.key==='Space'&&state.mode==='walk'&&state.grounded){state.vel.y=6.4;state.grounded=false;}};
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key);
+}
+$('touchFly').onclick=()=>setMode(state.mode==='fly'?'walk':'fly');
+let touchLook=null;
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&state.playing){touchLook={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);}});
+canvas.addEventListener('pointermove',e=>{if(!touchLook||e.pointerId!==touchLook.id||settingsOpen||mapOpen)return;state.yaw-=(e.clientX-touchLook.x)*.005;state.pitch=clamp(state.pitch-(e.clientY-touchLook.y)*.005,-1.45,1.45);touchLook.x=e.clientX;touchLook.y=e.clientY;});
+canvas.addEventListener('pointerup',()=>touchLook=null);canvas.addEventListener('pointercancel',()=>touchLook=null);
 // ---------------------------------------------------------------- boot & loop
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(retroEnabled ? 1 : Math.min(devicePixelRatio || 1, 2)); renderer.setSize(retroEnabled ? Math.round(w * Math.min(1, 640 / w)) : w, retroEnabled ? Math.round(h * Math.min(1, 640 / w)) : h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 function start(mode) {
   if (state.playing || !world.ready) return; state.playing = true; $('start').classList.add('hidden'); canvas.focus();
@@ -1364,17 +1445,19 @@ let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; fps = lerp(fps, 1 / Math.max(dt, 1e-3), 0.05);
-  if (state.playing && !mapOpen) { step(dt); }
+  if (state.playing && !mapOpen && !settingsOpen) { step(dt); }
   else if (!state.playing && world.ready) { state.yaw += dt * 0.06; }           // slow title-screen orbit
   animate(dt); updateCamera(dt); if (world.ready) { updateForest(); updateLabels(dt); if (state.playing) updateHUD(dt); }
+  if(rainEnabled){rain.position.set(camera.position.x,camera.position.y-25,camera.position.z);for(let i=1;i<rainPositions.length;i+=3){rainPositions[i]-=dt*32;if(rainPositions[i]<0)rainPositions[i]+=65;}rainGeometry.attributes.position.needsUpdate=true;}
   renderer.render(scene, camera);
+  if(pendingPhoto){pendingPhoto=false;try{const link=document.createElement('a');link.download='penn-campus-'+Date.now()+'.png';link.href=canvas.toDataURL('image/png');link.click();toast('Photo saved');}catch(e){toast('Photo unavailable: '+e.message);}}
 }
 (async function boot() {
   setTOD(0); progress(0.05, 'Reading LiDAR terrain…'); await tick();
   await buildGround();
   progress(0.6, 'Raising ' + W.buildings.length + ' buildings…'); await tick(); buildBuildings();
   progress(0.75, 'Laying bridges…'); await tick(); buildDecks();
-  progress(0.82, 'Planting trees…'); await tick(); { const n0 = scene.children.length; buildTrees(); world.treeObjs = scene.children.slice(n0); setTrees(true); } buildSkyline();
+  buildFranklinStatue(); progress(0.82, 'Planting trees…'); await tick(); { const n0 = scene.children.length; buildTrees(); world.treeObjs = scene.children.slice(n0); setTrees(true); } buildSkyline();
   progress(0.92, 'Drawing the map…'); await tick(); buildMap();
   setTOD(+Q.get('tod') || 0);
   state.mode = 'walk'; teleport(+Q.get('x') || spawn[0], Q.has('z') ? +Q.get('z') : spawn[1]); state.yaw = Q.has('yaw') ? +Q.get('yaw') : 2.4; if (Q.has('pitch')) state.pitch = +Q.get('pitch');
@@ -1382,7 +1465,7 @@ function frame(now) {
   setLabels(true); world.ready = true; progress(1, world.trees + ' trees · ' + W.buildings.length + ' buildings · ready'); $('playWalk').disabled = $('playFly').disabled = $('playOrbit').disabled = false; hint(); drawMini();
   if (Q.has('autostart')) { start(Q.get('mode') || 'walk'); if (Q.has('alt')) state.pos.y = terrainH(state.pos.x, state.pos.z) + +Q.get('alt'); }
   loadAerial();
-  window.__game = { orb, aerial, setAerial, setTrees, setLabels, state, world, teleport, setMode, setTOD, surfaceAt, solidAt, terrainH, keys, renderer, W, step };
+  window.__game = { toggleMap, chooseStartPoint, orb, aerial, setRetro, setRain, togglePhoto, showSettings, camera, scene, setAerial, setTrees, setLabels, state, world, teleport, setMode, setTOD, surfaceAt, solidAt, terrainH, keys, renderer, W, step };
 })().catch(e => { $('loadmsg').textContent = 'Failed to load: ' + e.message; console.error(e); });
 requestAnimationFrame(frame);
 })();
